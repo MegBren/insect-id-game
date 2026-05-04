@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pollinator ID — Ireland &amp; UK</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0c0c14;
+      --surface: #161625;
+      --border:  #25253a;
+      --text:    #e4e4f0;
+      --muted:   #7070a0;
+      --accent:  #f5c842;
+      --correct: #22c55e;
+      --wrong:   #ef4444;
+      --btn:     #1c1c2e;
+      --btn-h:   #242438;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      width: 100%;
+      background: #10101c;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+    }
+
+    .hdr {
+      width: 100%;
+      max-width: 600px;
+      padding: 0.7rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .stats {
+      display: flex;
+      gap: 1.2rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .stats b {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #streak-wrap { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .fire { display: inline-block; }
+    .fire.pop { animation: pop 0.35s ease; }
+
+    @keyframes pop {
+      0%, 100% { transform: scale(1); }
+      45%       { transform: scale(1.6); }
+    }
+
+    /* ── Card ────────────────────────────────────────────────── */
+    #card {
+      width: 100%;
+      max-width: 600px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding-bottom: 2rem;
+    }
+
+    /* ── Photo ───────────────────────────────────────────────── */
+    .photo-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4/3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    #photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #photo.visible { opacity: 1; }
+
+    #loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.7rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      transition: opacity 0.25s;
+    }
+
+    #loading.gone { opacity: 0; pointer-events: none; }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #attr {
+      font-size: 0.68rem;
+      color: #48486a;
+      text-align: right;
+      min-height: 1rem;
+      padding: 0 0.2rem;
+    }
+
+    /* ── Group badge ─────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.28rem 0.7rem;
+      border-radius: 20px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .g-bumblebee     { background: #1e1800; border-color: #f5c84235; color: #f5c842; }
+    .g-hoverfly      { background: #1e1000; border-color: #fb923c35; color: #fb923c; }
+    .g-butterfly     { background: #120e1e; border-color: #a78bfa35; color: #a78bfa; }
+    .g-solitary_bee  { background: #08180e; border-color: #22c55e35; color: #34d399; }
+    .g-honeybee      { background: #1c1200; border-color: #fbbf2435; color: #fbbf24; }
+    .g-wasp          { background: #181200; border-color: #fde04735; color: #fde047; }
+    .g-parasitoid_wasp { background: #080e1c; border-color: #60a5fa35; color: #60a5fa; }
+
+    /* ── Question ────────────────────────────────────────────── */
+    .question {
+      font-size: 0.975rem;
+      font-weight: 500;
+      color: #b0b0cc;
+      line-height: 1.4;
+    }
+
+    /* ── Choices ─────────────────────────────────────────────── */
+    #choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    @media (max-width: 340px) {
+      #choices { grid-template-columns: 1fr; }
+    }
+
+    .choice {
+      background: var(--btn);
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 0.75rem 0.6rem;
+      font-size: 0.845rem;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+    }
+
+    .choice-sci {
+      font-style: italic;
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    .choice.correct .choice-sci { color: rgba(74,222,128,0.65); }
+    .choice.wrong   .choice-sci { color: rgba(248,113,113,0.65); }
+    .choice.reveal  .choice-sci { color: rgba(74,222,128,0.35); }
+
+    .choice:hover:not(:disabled) {
+      background: var(--btn-h);
+      border-color: #404060;
+    }
+
+    .choice:active:not(:disabled) { opacity: 0.85; }
+    .choice:disabled { cursor: default; }
+
+    .choice.correct { background: #0a2212; border-color: var(--correct); color: #4ade80; }
+    .choice.wrong   { background: #22080a; border-color: var(--wrong);   color: #f87171; }
+    .choice.reveal  { background: #0a2212; border-color: #22c55e50;      color: rgba(74,222,128,0.5); }
+
+    /* ── Feedback ────────────────────────────────────────────── */
+    #feedback {
+      border-radius: 12px;
+      padding: 1rem 1.05rem;
+      font-size: 0.865rem;
+      line-height: 1.65;
+      display: none;
+    }
+
+    #feedback.show { display: block; }
+    #feedback.ok  { background: #08200e; border: 1px solid rgba(34,197,94,0.2); }
+    #feedback.bad { background: #200808; border: 1px solid rgba(239,68,68,0.2); }
+
+    .fb-head {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+
+    .ok  .fb-head { color: #4ade80; }
+    .bad .fb-head { color: #f87171; }
+
+    .fb-sci {
+      font-style: italic;
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .fb-lbl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin: 0.65rem 0 0.28rem;
+    }
+
+    #feedback ul {
+      padding-left: 1.1rem;
+      color: #c0c0d8;
+    }
+
+    #feedback li { margin-bottom: 0.22rem; }
+
+    .fb-divider {
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(239,68,68,0.18);
+    }
+
+    /* ── Next button ─────────────────────────────────────────── */
+    #next-btn {
+      display: none;
+      width: 100%;
+      background: var(--accent);
+      color: #0c0c14;
+      border: none;
+      border-radius: 10px;
+      padding: 0.875rem;
+      font-size: 0.975rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: background 0.12s;
+    }
+
+    #next-btn.show { display: block; }
+    #next-btn:hover  { background: #f7d55e; }
+    #next-btn:active { opacity: 0.88; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hdr">
+    <span class="logo">🐝 Pollinator ID</span>
+    <div class="stats">
+      <span>Score <b id="score">0</b></span>
+      <span id="streak-wrap"><span class="fire" id="fire">🔥</span> <b id="streak">0</b></span>
+    </div>
+  </div>
+</header>
+
+<div id="card">
+  <div class="photo-wrap">
+    <img id="photo" alt="Pollinator observation photo" />
+    <div id="loading">
+      <div class="spinner"></div>
+      <span>Fetching photo…</span>
+    </div>
+  </div>
+
+  <p id="attr"></p>
+
+  <span id="badge" class="badge">—</span>
+
+  <p class="question">Which pollinator is this?</p>
+
+  <div id="choices"></div>
+
+  <div id="feedback"></div>
+
+  <button id="next-btn">Next species →</button>
+</div>
+
+<script>
+/* ── Species data ──────────────────────────────────────────────────────── */
+const SPECIES = [
+
+  // BUMBLEBEES
+  {
+    common_name: "Buff-tailed Bumblebee",
+    scientific_name: "Bombus terrestris",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Two yellow bands: one on the thorax, one on the abdomen",
+      "Queen's tail is buff/dirty-white; workers have a whiter tail — never clean lemon yellow",
+      "Queens are very large, especially visible in early spring",
+      "Workers cannot reliably be separated from B. lucorum in the field"
+    ],
+    similar_species: ["Bombus lucorum", "Bombus hortorum", "Bombus jonellus"]
+  },
+  {
+    common_name: "White-tailed Bumblebee",
+    scientific_name: "Bombus lucorum",
+    group: "bumblebee",
+    distinguishing_features: [
+      "One yellow band on the thorax (queens); bands are lemon yellow, noticeably brighter than B. terrestris",
+      "Tail is a clean, bright white — cleaner than B. terrestris",
+      "Queens distinguishable from B. terrestris by lemon-yellow bands and very clean white tail",
+      "Workers indistinguishable from B. terrestris in the field; record as B. lucorum agg."
+    ],
+    similar_species: ["Bombus terrestris", "Bombus jonellus", "Bombus hortorum"]
+  },
+  {
+    common_name: "Common Carder Bee",
+    scientific_name: "Bombus pascuorum",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Ginger/orange thorax — the essential starting point for ID",
+      "Abdomen has some black hairs mixed in, which distinguishes it from B. muscorum",
+      "Very variable; individuals can look pale and worn, but thorax is always a uniform ginger",
+      "No strongly coloured tail — overall ginger-toned throughout body"
+    ],
+    similar_species: ["Bombus muscorum", "Bombus monticola", "Bombus hypnorum"]
+  },
+  {
+    common_name: "Red-tailed Bumblebee",
+    scientific_name: "Bombus lapidarius",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Bright red/orange tail on an otherwise jet-black body — very distinctive",
+      "Females have black hairs on hind legs, distinguishing them from B. ruderarius females (which have red hairs)",
+      "Males have a yellow band on the thorax, yellow face, and red hairs on legs",
+      "Common and widespread; one of Ireland's most-recorded species"
+    ],
+    similar_species: ["Bombus ruderarius", "Bombus pratorum", "Bombus rupestris"]
+  },
+  {
+    common_name: "Early Bumblebee",
+    scientific_name: "Bombus pratorum",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Red/orange tail with yellow bands — often the smallest bumblebee you will encounter",
+      "Yellow band on abdomen is sometimes reduced or completely absent",
+      "Males have a yellow band on the abdomen, distinguishing them from B. lapidarius males which lack it",
+      "One of the first bumblebees to emerge in spring; colony cycle finishes early"
+    ],
+    similar_species: ["Bombus lapidarius", "Bombus ruderarius", "Bombus monticola"]
+  },
+  {
+    common_name: "Garden Bumblebee",
+    scientific_name: "Bombus hortorum",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Two yellow bands on the thorax plus one on the abdomen, and a white tail",
+      "Face is distinctly longer than wide — the single most reliable field feature",
+      "Slimmer-looking body than B. lucorum/terrestris; long tongue visible while feeding",
+      "Often works tubular flowers like foxgloves and red clover with tongue extended"
+    ],
+    similar_species: ["Bombus lucorum", "Bombus jonellus", "Bombus terrestris"]
+  },
+  {
+    common_name: "Heath Bumblebee",
+    scientific_name: "Bombus jonellus",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Two yellow bands on the thorax and a white tail — pattern similar to B. hortorum",
+      "Face is short and rounded, not longer than wide — key distinction from B. hortorum",
+      "Generally a small, compact bee",
+      "Males have yellow hairs on the face"
+    ],
+    similar_species: ["Bombus hortorum", "Bombus lucorum", "Bombus terrestris"]
+  },
+  {
+    common_name: "Tree Bumblebee",
+    scientific_name: "Bombus hypnorum",
+    group: "bumblebee",
+    distinguishing_features: [
+      "Ginger thorax combined with a clean white tail — a unique combination in Ireland/UK",
+      "Abdomen is black with no other colouring, unlike B. pascuorum which has ginger/black on abdomen",
+      "Nests above ground in bird boxes, roof spaces, and tree holes",
+      "Expanding rapidly; now well established in Britain and increasingly recorded in Ireland"
+    ],
+    similar_species: ["Bombus pascuorum", "Bombus muscorum", "Bombus monticola"]
+  },
+
+  // HOVERFLIES
+  {
+    common_name: "Drone Fly",
+    scientific_name: "Eristalis tenax",
+    group: "hoverfly",
+    distinguishing_features: [
+      "Two wings only — key distinction from all bees which have four",
+      "Convincing honeybee mimic; brown and amber banded abdomen",
+      "Large eyes positioned in front of the head, not to the sides; short thick antennae",
+      "Told from other Eristalis species by thickened curved hind tibia, broad dark facial stripe, and striped hairs on eyes"
+    ],
+    similar_species: ["Apis mellifera mellifera", "Eristalis pertinax", "Myathropa florea"]
+  },
+  {
+    common_name: "Marmalade Hoverfly",
+    scientific_name: "Episyrphus balteatus",
+    group: "hoverfly",
+    distinguishing_features: [
+      "Distinctive orange abdomen with unique double dark bands on each segment — no other hoverfly has this pattern",
+      "Two wings only; can hover motionless",
+      "Slender body; very common migrant species, numbers peak July to August",
+      "One of the most frequently seen and most easily identified hoverflies in Ireland and the UK"
+    ],
+    similar_species: ["Syrphus ribesii", "Eupeodes corollae", "Eristalis tenax"]
+  },
+  {
+    common_name: "Common Banded Hoverfly",
+    scientific_name: "Syrphus ribesii",
+    group: "hoverfly",
+    distinguishing_features: [
+      "Yellow and black banded abdomen with broad yellow moustache-shaped bands on segments 3 and 4",
+      "Two wings; can hover; eyes do not meet on top of the head in females (meets in males)",
+      "Females easily identified by completely yellow hind femora; males harder to separate from similar Syrphus species",
+      "Very common in gardens, hedgerows and waste ground from spring through autumn"
+    ],
+    similar_species: ["Eupeodes corollae", "Episyrphus balteatus", "Scaeva pyrastri"]
+  },
+  {
+    common_name: "Bumblebee Hoverfly",
+    scientific_name: "Volucella bombylans",
+    group: "hoverfly",
+    distinguishing_features: [
+      "Remarkable bumblebee mimic — exists in two colour forms: one with red tail mimicking B. lapidarius, one with white tail mimicking B. lucorum",
+      "Two wings, held out at an angle from the body at rest — never folded over the back like a bee",
+      "Large eyes positioned in front of the head",
+      "Larger and more rotund than most hoverflies; hairy body enhances the bumblebee mimicry"
+    ],
+    similar_species: ["Bombus lapidarius", "Bombus lucorum", "Eristalis tenax"]
+  },
+  {
+    common_name: "Footballer Hoverfly",
+    scientific_name: "Helophilus pendulus",
+    group: "hoverfly",
+    distinguishing_features: [
+      "Black and yellow striped thorax — the characteristic 'football jersey' pattern, unlike any other common hoverfly",
+      "Yellow and black banded abdomen",
+      "Two wings; associated with damp habitats, ponds, ditches and marshy ground",
+      "One of the easier hoverflies to identify confidently in the field"
+    ],
+    similar_species: ["Myathropa florea", "Eristalis tenax", "Syrphus ribesii"]
+  },
+
+  // SOLITARY BEES
+  {
+    common_name: "Ashy Mining Bee",
+    scientific_name: "Andrena cineraria",
+    group: "solitary_bee",
+    distinguishing_features: [
+      "Females are black with two distinctive pale grey hair bands across the thorax — no other Irish solitary bee looks like this",
+      "Spring species, flying March to June; nests in soil, often in aggregations on lawns and paths",
+      "Larger than most mining bees: 13–16mm",
+      "Males are smaller and have pale hair on the face and thorax sides"
+    ],
+    similar_species: ["Andrena fulva", "Andrena haemorrhoa", "Bombus lucorum"]
+  },
+  {
+    common_name: "Tawny Mining Bee",
+    scientific_name: "Andrena fulva",
+    group: "solitary_bee",
+    distinguishing_features: [
+      "Females are densely covered in bright tawny-orange fur — very striking and distinctive",
+      "Males are smaller, slimmer, and much less orange than females",
+      "Nests in lawns and short turf, creating small volcano-like soil mounds at the entrance",
+      "Spring species; thought extinct in Ireland until rediscovered in 2012; increasingly recorded"
+    ],
+    similar_species: ["Andrena haemorrhoa", "Andrena cineraria", "Bombus pascuorum"]
+  },
+  {
+    common_name: "Red Mason Bee",
+    scientific_name: "Osmia bicornis",
+    group: "solitary_bee",
+    distinguishing_features: [
+      "Chunky, reddish-orange bee with a rounded abdomen; pollen carried on underside of abdomen (not on legs)",
+      "Females have two small horns on the face used to plaster mud cells — rarely visible in field",
+      "Nests in pre-existing cavities: hollow stems, holes in walls, bee hotels",
+      "Scarce in Ireland; more common in UK; known from Dublin, Belfast, Cork and Waterford"
+    ],
+    similar_species: ["Andrena fulva", "Bombus pascuorum", "Megachile centuncularis"]
+  },
+  {
+    common_name: "Patchwork Leafcutter Bee",
+    scientific_name: "Megachile centuncularis",
+    group: "solitary_bee",
+    distinguishing_features: [
+      "Large, chunky bee; pollen carried on dense orange hairs on the underside of the abdomen, visible in flight",
+      "Females cut neat semicircular pieces from rose, birch and other leaves to construct nest cells",
+      "Abdomen tapers more obviously than in bumblebees",
+      "Nests in pre-existing cavities in dead wood, hollow stems, and bee hotels"
+    ],
+    similar_species: ["Osmia bicornis", "Andrena fulva", "Bombus pascuorum"]
+  },
+
+  // HONEYBEE
+  {
+    common_name: "Dark European Honeybee",
+    scientific_name: "Apis mellifera mellifera",
+    group: "honeybee",
+    distinguishing_features: [
+      "The only honeybee species in Ireland — if you see a honeybee in Ireland, this is it",
+      "Four wings; long thin antennae; large eyes positioned to the sides of the head",
+      "Workers have prominent pollen baskets (corbiculae) on hind legs visible when foraging",
+      "Darker than commercial strains; abdomen tends to dark brown or black with subtle banding; rarely bright yellow"
+    ],
+    similar_species: ["Eristalis tenax", "Andrena cineraria", "Bombus lucorum"]
+  },
+
+  // WASPS
+  {
+    common_name: "Common Wasp",
+    scientific_name: "Vespula vulgaris",
+    group: "wasp",
+    distinguishing_features: [
+      "Bright yellow and black banding with a sharply pinched waist — more 'armoured' looking than bees",
+      "Anchor or lance-shaped black mark on the clypeus (face shield) is the key feature distinguishing it from V. germanica",
+      "Four wings folded lengthways along the body at rest",
+      "Does not carry pollen; smooth abdomen with no pollen baskets"
+    ],
+    similar_species: ["Vespula germanica", "Dolichovespula media", "Nomada species"]
+  },
+  {
+    common_name: "German Wasp",
+    scientific_name: "Vespula germanica",
+    group: "wasp",
+    distinguishing_features: [
+      "Three small black dots on the clypeus (face) — key difference from V. vulgaris which has an anchor mark",
+      "Otherwise very similar to V. vulgaris: bright yellow and black, pinched waist, smooth abdomen",
+      "Four wings folded lengthways at rest",
+      "Both species are common across Ireland and the UK and often occur together"
+    ],
+    similar_species: ["Vespula vulgaris", "Dolichovespula media", "Bombus lapidarius"]
+  },
+  {
+    common_name: "Median Wasp",
+    scientific_name: "Dolichovespula media",
+    group: "wasp",
+    distinguishing_features: [
+      "Larger than Vespula wasps with a longer, more elongated abdomen",
+      "Yellow and black banding but abdomen pattern tends to have more extensive yellow",
+      "Builds exposed, papery aerial nests in shrubs and trees rather than underground",
+      "Less commonly encountered than Vespula species; expanding range in UK and Ireland"
+    ],
+    similar_species: ["Vespula vulgaris", "Vespula germanica", "Vespa crabro"]
+  },
+
+  // PARASITOID WASPS
+  {
+    common_name: "Ruby-tailed Wasp",
+    scientific_name: "Chrysis ignita",
+    group: "parasitoid_wasp",
+    distinguishing_features: [
+      "Stunning metallic jewel-like colouring: brilliant green or blue thorax with a vivid red/ruby abdomen",
+      "Unmistakable — no other Irish insect has this combination of metallic colours",
+      "Small (6–12mm); often seen running rapidly over sunlit walls and fence posts where host bees nest",
+      "Cuckoo wasp: lays eggs in the nests of solitary bees and wasps, particularly mason bees"
+    ],
+    similar_species: ["Hedychrum species", "Trichrysis cyanea", "Nomada species"]
+  },
+  {
+    common_name: "Ichneumon Wasp",
+    scientific_name: "Ophion luteus",
+    group: "parasitoid_wasp",
+    distinguishing_features: [
+      "Distinctive reddish-brown/amber colour with a strongly laterally compressed, sickle-curved abdomen",
+      "Very long, threadlike waist between thorax and abdomen",
+      "Attracted to light at night — one of the ichneumons most likely to enter houses",
+      "Parasitises the caterpillars of large moths; does not build a nest"
+    ],
+    similar_species: ["Ichneumon suspiciosus", "Vespula vulgaris", "Nomada species"]
+  },
+
+  // BUTTERFLIES
+  {
+    common_name: "Small Tortoiseshell",
+    scientific_name: "Aglais urticae",
+    group: "butterfly",
+    distinguishing_features: [
+      "Bright orange-red wings with black and yellow patches on the forewings and a row of blue spots along the wing margins",
+      "Dark brown, near-black underside provides camouflage when wings closed at roost",
+      "One of Ireland's most common and recognisable butterflies; widespread in gardens and countryside",
+      "Larval foodplant is stinging nettle; larvae feed gregariously in silk webs"
+    ],
+    similar_species: ["Aglais io", "Vanessa atalanta", "Polygonia c-album"]
+  },
+  {
+    common_name: "Peacock",
+    scientific_name: "Aglais io",
+    group: "butterfly",
+    distinguishing_features: [
+      "Four large, distinctive eye-spots — one on each wing — make this unmistakable",
+      "Deep wine-red base colour on upper wings",
+      "Underside is very dark and bark-like, providing excellent camouflage when wings closed",
+      "Common and widespread; hibernates as an adult, often the first large butterfly seen in spring"
+    ],
+    similar_species: ["Aglais urticae", "Vanessa atalanta", "Vanessa cardui"]
+  },
+  {
+    common_name: "Red Admiral",
+    scientific_name: "Vanessa atalanta",
+    group: "butterfly",
+    distinguishing_features: [
+      "Black wings with bold red bands across the forewings and along the hindwing margin",
+      "White spots near the forewing tip",
+      "Underside of hindwing is intricately mottled brown, black, blue and red",
+      "Common migrant and increasingly resident; one of the most frequently seen large butterflies in Ireland in late summer"
+    ],
+    similar_species: ["Aglais urticae", "Aglais io", "Vanessa cardui"]
+  },
+  {
+    common_name: "Meadow Brown",
+    scientific_name: "Maniola jurtina",
+    group: "butterfly",
+    distinguishing_features: [
+      "Brown wings with orange patches on the forewings containing a single black and white eyespot",
+      "Female has larger, more prominent orange patches than the male",
+      "One of Ireland's most abundant butterflies; flies even in dull, overcast weather",
+      "Found in a wide range of grassy habitats; underside of hindwing is plain mottled brown"
+    ],
+    similar_species: ["Aphantopus hyperantus", "Pyronia tithonus", "Pararge aegeria"]
+  },
+  {
+    common_name: "Ringlet",
+    scientific_name: "Aphantopus hyperantus",
+    group: "butterfly",
+    distinguishing_features: [
+      "Velvety dark chocolate-brown wings with small cream-ringed eye-spots (ringlets) on both surfaces",
+      "Underside has well-developed, clearly visible ringlets with white pupils — key identification feature",
+      "Particularly abundant in Ireland's damper summers; prefers damp, shaded grassland and woodland edges",
+      "Flies even in overcast conditions; often seen alongside Meadow Brown"
+    ],
+    similar_species: ["Maniola jurtina", "Pararge aegeria", "Coenonympha pamphilus"]
+  },
+  {
+    common_name: "Speckled Wood",
+    scientific_name: "Pararge aegeria",
+    group: "butterfly",
+    distinguishing_features: [
+      "Chocolate brown wings with cream/pale yellow spots and small eye-spots near the wing tips",
+      "Underside is cryptically patterned in browns and creams, blending with dappled light",
+      "Strongly associated with shaded woodland rides, hedgerows and gardens with tree cover",
+      "Males are strongly territorial, perching in sunlit spots and chasing intruders; has expanded rapidly across Ireland"
+    ],
+    similar_species: ["Maniola jurtina", "Aphantopus hyperantus", "Pyronia tithonus"]
+  },
+  {
+    common_name: "Green-veined White",
+    scientific_name: "Pieris napi",
+    group: "butterfly",
+    distinguishing_features: [
+      "White wings; underside of hindwing has distinctive yellowish-green veining — the key field mark",
+      "Upper side similar to Small White but veins are dark-scaled and more visible",
+      "Most common of the 'white' butterflies in Ireland; prefers damp meadows, hedgerows and woodland edges rather than gardens",
+      "Orange-tip butterfly females are similar but have mottled green (not veined) hindwing underside"
+    ],
+    similar_species: ["Pieris rapae", "Pieris brassicae", "Anthocharis cardamines"]
+  },
+  {
+    common_name: "Common Blue",
+    scientific_name: "Polyommatus icarus",
+    group: "butterfly",
+    distinguishing_features: [
+      "Males are vivid violet-blue on the upper side with a white fringe — Ireland's most widespread blue butterfly",
+      "Females are brown with variable blue suffusion and orange spots along wing margins",
+      "Underside of both sexes is pale grey-brown with black spots and orange marginal spots on hindwing",
+      "Found in grassy habitats from sea level to hillsides; larval foodplant is bird's-foot trefoil"
+    ],
+    similar_species: ["Celastrina argiolus", "Lysandra coridon", "Cyaniris semiargus"]
+  }
+
+];
+
+/* ── Group labels ──────────────────────────────────────────────────────── */
+const GROUP_LABELS = {
+  bumblebee:      'Bumblebee',
+  hoverfly:       'Hoverfly',
+  butterfly:      'Butterfly',
+  solitary_bee:   'Solitary Bee',
+  honeybee:       'Honeybee',
+  wasp:           'Wasp',
+  parasitoid_wasp:'Parasitoid Wasp',
+};
+
+/* ── Game state ────────────────────────────────────────────────────────── */
+let score = 0;
+let streak = 0;
+let answered = false;
+let lastFetch = 0;
+
+/* ── DOM refs ──────────────────────────────────────────────────────────── */
+const scoreEl    = document.getElementById('score');
+const streakEl   = document.getElementById('streak');
+const fireEl     = document.getElementById('fire');
+const photoEl    = document.getElementById('photo');
+const loadingEl  = document.getElementById('loading');
+const attrEl     = document.getElementById('attr');
+const badgeEl    = document.getElementById('badge');
+const choicesEl  = document.getElementById('choices');
+const feedbackEl = document.getElementById('feedback');
+const nextBtn    = document.getElementById('next-btn');
+
+/* ── Utilities ─────────────────────────────────────────────────────────── */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ── Distractor selection ──────────────────────────────────────────────── */
+function getDistractors(target) {
+  const others = SPECIES.filter(s => s.scientific_name !== target.scientific_name);
+  const sameGroup = shuffle(others.filter(s => s.group === target.group));
+  const diffGroup = shuffle(others.filter(s => s.group !== target.group));
+  return [...sameGroup, ...diffGroup].slice(0, 3);
+}
+
+/* ── iNaturalist fetch ─────────────────────────────────────────────────── */
+async function fetchPhoto(species) {
+  const wait = 300 - (Date.now() - lastFetch);
+  if (wait > 0) await sleep(wait);
+  lastFetch = Date.now();
+
+  const params = new URLSearchParams({
+    taxon_name:    species.scientific_name,
+    quality_grade: 'research',
+    photos:        'true',
+    per_page:      '30',
+    order:         'desc',
+    order_by:      'votes',
+  });
+
+  const res = await fetch(`https://api.inaturalist.org/v1/observations?${params}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  const data = await res.json();
+  const candidates = (data.results || []).filter(r => r.photos?.length);
+  if (!candidates.length) return null;
+
+  // Pick randomly from up to the top 15 results to get variety
+  const obs = candidates[Math.floor(Math.random() * Math.min(candidates.length, 15))];
+  const raw = obs.photos[0].url;
+  const url = raw.replace('/square.', '/medium.');
+
+  return {
+    url,
+    attribution: obs.photos[0].attribution || `© ${obs.user?.login || 'unknown'} · iNaturalist`,
+  };
+}
+
+/* ── Render choices ────────────────────────────────────────────────────── */
+function renderChoices(target, distractors) {
+  choicesEl.innerHTML = '';
+  for (const sp of shuffle([target, ...distractors])) {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.innerHTML = `${sp.common_name}<span class="choice-sci">${sp.scientific_name}</span>`;
+    btn.dataset.sci = sp.scientific_name;
+    btn.addEventListener('click', () => onAnswer(sp, target));
+    choicesEl.appendChild(btn);
+  }
+}
+
+/* ── Answer handler ────────────────────────────────────────────────────── */
+function onAnswer(chosen, target) {
+  if (answered) return;
+  answered = true;
+
+  const correct = chosen.scientific_name === target.scientific_name;
+
+  for (const btn of choicesEl.querySelectorAll('.choice')) {
+    btn.disabled = true;
+    if (btn.dataset.sci === target.scientific_name)
+      btn.classList.add(correct ? 'correct' : 'reveal');
+    else if (btn.dataset.sci === chosen.scientific_name && !correct)
+      btn.classList.add('wrong');
+  }
+
+  if (correct) {
+    score++;
+    streak++;
+    scoreEl.textContent = score;
+    streakEl.textContent = streak;
+    fireEl.classList.remove('pop');
+    void fireEl.offsetWidth; // force reflow for re-trigger
+    fireEl.classList.add('pop');
+  } else {
+    streak = 0;
+    streakEl.textContent = 0;
+  }
+
+  showFeedback(correct, chosen, target);
+  nextBtn.classList.add('show');
+}
+
+/* ── Feedback panel ────────────────────────────────────────────────────── */
+function showFeedback(correct, chosen, target) {
+  const featureList = sp =>
+    sp.distinguishing_features.map(f => `<li>${f}</li>`).join('');
+
+  let html;
+  if (correct) {
+    html = `
+      <div class="fb-head">✓ Correct!</div>
+      <div class="fb-sci">${target.scientific_name}</div>
+      <div class="fb-lbl">Key features</div>
+      <ul>${featureList(target)}</ul>`;
+  } else {
+    html = `
+      <div class="fb-head">✗ It was ${target.common_name}</div>
+      <div class="fb-sci">${target.scientific_name}</div>
+      <div class="fb-lbl">How to identify ${target.common_name}</div>
+      <ul>${featureList(target)}</ul>
+      <div class="fb-divider">
+        <div class="fb-lbl">You chose: ${chosen.common_name}</div>
+        <div class="fb-sci">${chosen.scientific_name}</div>
+        <div class="fb-lbl">How to identify ${chosen.common_name}</div>
+        <ul>${featureList(chosen)}</ul>
+      </div>`;
+  }
+
+  feedbackEl.className = `show ${correct ? 'ok' : 'bad'}`;
+  feedbackEl.innerHTML = html;
+}
+
+/* ── Round lifecycle ───────────────────────────────────────────────────── */
+async function startRound(attempt = 0) {
+  if (attempt > 6) {
+    loadingEl.querySelector('span').textContent = 'Could not load a photo. Check your connection.';
+    return;
+  }
+
+  // Reset UI
+  answered = false;
+  feedbackEl.className = '';
+  feedbackEl.innerHTML = '';
+  nextBtn.classList.remove('show');
+  choicesEl.innerHTML = '';
+  attrEl.textContent = '';
+  photoEl.classList.remove('visible');
+  loadingEl.classList.remove('gone');
+  loadingEl.querySelector('span').textContent = 'Fetching photo…';
+
+  const target = SPECIES[Math.floor(Math.random() * SPECIES.length)];
+
+  try {
+    const photo = await fetchPhoto(target);
+    if (!photo) { await sleep(400); return startRound(attempt + 1); }
+
+    // Update badge
+    badgeEl.textContent = GROUP_LABELS[target.group] || target.group;
+    badgeEl.className = `badge g-${target.group}`;
+
+    // Render answer choices
+    renderChoices(target, getDistractors(target));
+
+    // Load image
+    const img = new Image();
+    img.onload = () => {
+      photoEl.src = photo.url;
+      attrEl.textContent = photo.attribution;
+      photoEl.classList.add('visible');
+      loadingEl.classList.add('gone');
+    };
+    img.onerror = async () => { await sleep(400); startRound(attempt + 1); };
+    img.src = photo.url;
+
+  } catch (err) {
+    console.warn('iNaturalist fetch error:', err);
+    await sleep(400);
+    startRound(attempt + 1);
+  }
+}
+
+/* ── Boot ──────────────────────────────────────────────────────────────── */
+nextBtn.addEventListener('click', () => startRound());
+startRound();
+</script>
+</body>
+</html>
